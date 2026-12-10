@@ -481,6 +481,12 @@ describe('vendored-ui exemption', () => {
     expect(await severityOf(eslint, COMPONENT_FILE, rule)).toBe(2);
   });
 
+  it('max-lines is off in vendored ui and on in components', async () => {
+    const eslint = defaultLinter();
+    expect(await severityOf(eslint, UI_FILE, 'max-lines')).toBe(0);
+    expect(await severityOf(eslint, COMPONENT_FILE, 'max-lines')).toBe(2);
+  });
+
   it('shadcn/no-raw-colors and react-hooks rules stay on in vendored ui', async () => {
     const eslint = defaultLinter();
 

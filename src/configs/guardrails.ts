@@ -282,6 +282,62 @@ const buildNoRestrictedPathsConfig = (
   ];
 };
 
+/** Counts lines of code only, so trimming documentation never fixes a report. */
+const MAX_LINES_OPTIONS = {skipBlankLines: true, skipComments: true};
+
+/** Size limits for a non-JSX module and for a JSX module. */
+export const MAX_SCRIPT_LINES = 300;
+export const MAX_JSX_LINES = 400;
+
+/**
+ * Test, story and test-harness files, type declarations, root-level tool
+ * config, and translation dictionaries are long by nature, not by accretion.
+ */
+const buildMaxLinesIgnores = (sourceDir: string): string[] => [
+  '**/*.test.*',
+  '**/*.stories.*',
+  '**/*.d.ts',
+  './*.{js,ts}',
+  '.playwright/**',
+  '.storybook/**',
+  'test/**',
+  `${sourceDir}/languages/**`,
+];
+
+/**
+ * File size limits for every source file, frontend and backend alike. The
+ * rules above measure one function or one component at a time, so a module can
+ * collect many small functions and pass them all. A long file also costs an
+ * agent context on every read.
+ *
+ * `.ts` and `.js` files stop at 300 lines of code. `.tsx` and `.jsx` files get
+ * 400: `react-doctor/no-giant-component` already allows a 300-line component,
+ * and the extra 100 covers imports, prop types, small helpers and a route
+ * module's loader and action. Keeping the gap small means renaming a long
+ * module to `.tsx` buys little room.
+ */
+const buildMaxLinesConfig = (sourceDir: string): Linter.Config[] => {
+  const ignores = buildMaxLinesIgnores(sourceDir);
+  return [
+    {
+      files: ['**/*.{js,ts}'],
+      ignores,
+      name: 'max-lines/scripts',
+      rules: {
+        'max-lines': ['error', {...MAX_LINES_OPTIONS, max: MAX_SCRIPT_LINES}],
+      },
+    },
+    {
+      files: ['**/*.{jsx,tsx}'],
+      ignores,
+      name: 'max-lines/jsx',
+      rules: {
+        'max-lines': ['error', {...MAX_LINES_OPTIONS, max: MAX_JSX_LINES}],
+      },
+    },
+  ];
+};
+
 const buildNoRelativeImportPathsConfig = (
   sourceDir: string,
 ): Linter.Config[] => [
@@ -316,4 +372,5 @@ export const buildGuardrails = (sourceDir: string): Linter.Config[] => [
   ...noZodEnumConfig,
   ...buildNoRestrictedPathsConfig(sourceDir),
   ...buildNoRelativeImportPathsConfig(sourceDir),
+  ...buildMaxLinesConfig(sourceDir),
 ];

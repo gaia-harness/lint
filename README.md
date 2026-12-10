@@ -98,7 +98,7 @@ export default prettierConfig({tailwind: false});
 | `react`          | `Linter.Config[]`                | `eslint-plugin-react`, `react-hooks`, `jsx-a11y`, `react-refresh` (Fast Refresh-safe exports), `react-you-might-not-need-an-effect` (Effect misuse), nine `@eslint-react` rules (Effect cleanup, React 19 forms), 77 curated `react-doctor` rules (SSR and hydration, HTML validity, accessibility, render and Effect correctness, performance, motion, component size and complexity), GAIA-specific React rules. See [react-doctor rules](#react-doctor-rules) | required for React apps |
 | `reactRouter`    | `Linter.Config[]`                | Relaxations for React Router framework mode, route-module exports allowed by `react-refresh`, plus a TanStack Query block (`no-imperative-query-fetch` (custom), `@tanstack/eslint-plugin-query` recommended, five `react-doctor` Query rules) and 25 curated `react-doctor` router rules with the capability settings they need. Spread **after** `react`. See [Router-specific rules](#router-specific-rules) | React Router only |
 | `styleHygiene`   | `Linter.Config[]`                | `canonical`, `perfectionist`, `unicorn`, `unused-imports`, `check-file`, `no-warning-comments` (bans a comment that opens with TODO or FIXME)      | required  |
-| `guardrails`     | `Linter.Config[]`                | `regexp` (recommended, ReDoS included), `no-enum` (custom), `no-switch` (custom), `no-jsx-iife` (custom), `no-null-render` (custom), `no-zod-enum` (custom), `cn-conditional` (custom), `no-relative-import-paths`, `sonarjs` (`no-commented-code` included), `import-x`, `prefer-arrow-functions`, 14 curated `react-doctor` security and defensive-JS rules | required  |
+| `guardrails`     | `Linter.Config[]`                | `regexp` (recommended, ReDoS included), `no-enum` (custom), `no-switch` (custom), `no-jsx-iife` (custom), `no-null-render` (custom), `no-zod-enum` (custom), `cn-conditional` (custom), `no-relative-import-paths`, `sonarjs` (`no-commented-code` included), `import-x`, `max-lines` (see [File size limits](#file-size-limits)), `prefer-arrow-functions`, 14 curated `react-doctor` security and defensive-JS rules | required  |
 | `i18n`           | `Linter.Config[]`                | `i18next/no-literal-string` on raw JSX text under the source dir. See [i18n and Zod](#i18n-and-zod)                                              | optional  |
 | `zod`            | `Linter.Config[]`                | `eslint-plugin-zod` recommended, minus `consistent-import`. See [i18n and Zod](#i18n-and-zod)                                                    | optional  |
 | `testing`        | `Linter.Config[]`                | Vitest + jest-dom config scoped to `*.test.*`, `*.stories.*` and `test/`                                                                          | optional  |
@@ -180,6 +180,24 @@ Supported versions:
 - `prettier ^3.0.0`
 - `stylelint ^18.0.0`
 - `typescript ^5.0.0 || ^6.0.0`
+
+## File size limits
+
+`guardrails` sets `max-lines` on every source file, frontend and backend
+alike. It counts lines of code only (`skipBlankLines` and `skipComments`), so
+deleting documentation never fixes a report.
+
+| Files | Limit | Why |
+| --- | --- | --- |
+| `.ts`, `.js` | 300 | Function-level rules (`sonarjs/cognitive-complexity`) let a module collect many small functions; a long module also costs an agent context on every read. |
+| `.tsx`, `.jsx` | 400 | `react-doctor/no-giant-component` already allows a 300-line component; the extra 100 covers imports, prop types, small helpers and a route module's loader and action. |
+
+Exempt: test and story files, `.d.ts`, root-level config files (`./*.{js,ts}`),
+`.playwright/**`, `.storybook/**`, `test/**`, `${sourceDir}/languages/**`, and
+the vendored shadcn files when `shadcn()` is composed. Fix a report by
+splitting the module along its concerns. A file that is long by nature (a
+schema or a lookup table) takes an `eslint-disable max-lines` with the reason.
+Committed generated code belongs in `ignores({extra})`.
 
 ## Custom rules included
 
