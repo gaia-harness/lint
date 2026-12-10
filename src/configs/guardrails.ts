@@ -48,6 +48,9 @@ const buildSonarConfig = (sourceDir: string): Linter.Config[] => [
     files: ['**/*.test.ts?(x)', '**/*.stories.ts?(x)'],
     name: 'sonarjs/test-files',
     rules: {
+      // Dropped from recommended in sonarjs 4.2.3. A test file with no test passes
+      // the run while proving nothing, so GAIA keeps it.
+      'sonarjs/no-empty-test-file': 'error',
       'sonarjs/no-duplicate-string': 'off',
       'sonarjs/no-identical-functions': 'off',
     },
