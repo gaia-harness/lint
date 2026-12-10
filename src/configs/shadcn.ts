@@ -227,6 +227,9 @@ const VENDORED_UI_RULES_OFF: Linter.RulesRecord = {
   'shadcn/no-inline-styles': 'off',
   // The vendored files compose each other with `className`.
   'shadcn/no-restyle': 'off',
+  // Registry files are upstream's size; splitting one would break its
+  // byte-identity with `shadcn add`.
+  'max-lines': 'off',
 };
 
 /**
