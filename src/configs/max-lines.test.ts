@@ -108,6 +108,7 @@ describe('max-lines', () => {
     ['.playwright/probe.ts'],
     ['.storybook/probe.ts'],
     ['test/probe.ts'],
+    ['src/audit/__tests__/probe-world.ts'],
     ['app/languages/en/common.ts'],
   ])('exempts %s', async (filePath) => {
     expect(await maxLinesReported(codeLines(MAX_JSX_LINES + 1), filePath)).toBe(

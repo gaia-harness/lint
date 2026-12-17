@@ -1,5 +1,6 @@
 import vitest from '@vitest/eslint-plugin';
 import jestDom from 'eslint-plugin-jest-dom';
+import explicitExtensionImportsPlugin from '../plugins/explicit-extension-imports.js';
 import {RESTRICTED_IMPORT_PATHS} from './restricted-imports.js';
 import type {Linter} from 'eslint';
 
@@ -19,13 +20,16 @@ export const testing: Linter.Config[] = [
     ],
     name: 'vitest',
     plugins: {
+      'explicit-extension-imports': explicitExtensionImportsPlugin,
       'jest-dom': jestDom,
       vitest,
     },
     rules: {
       ...jestDom.configs['flat/recommended'].rules,
       ...vitest.configs.recommended.rules,
-      'import-x/no-useless-path-segments': [
+      // import-x's rule, minus reports that strip an explicit extension
+      // (`'../index.js'` to `'..'`), which NodeNext ESM cannot resolve.
+      'explicit-extension-imports/no-useless-path-segments': [
         'error',
         {noUselessIndex: true},
       ],

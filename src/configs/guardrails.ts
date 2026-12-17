@@ -48,11 +48,18 @@ const buildSonarConfig = (sourceDir: string): Linter.Config[] => [
     files: ['**/*.test.ts?(x)', '**/*.stories.ts?(x)'],
     name: 'sonarjs/test-files',
     rules: {
+      'sonarjs/no-duplicate-string': 'off',
+      'sonarjs/no-identical-functions': 'off',
+    },
+  },
+  {
+    // Test files only: a story declares no test() calls by design.
+    files: ['**/*.test.ts?(x)'],
+    name: 'sonarjs/empty-test-file',
+    rules: {
       // Dropped from recommended in sonarjs 4.2.3. A test file with no test passes
       // the run while proving nothing, so GAIA keeps it.
       'sonarjs/no-empty-test-file': 'error',
-      'sonarjs/no-duplicate-string': 'off',
-      'sonarjs/no-identical-functions': 'off',
     },
   },
   {
@@ -300,6 +307,7 @@ const buildMaxLinesIgnores = (sourceDir: string): string[] => [
   '**/*.test.*',
   '**/*.stories.*',
   '**/*.d.ts',
+  '**/__tests__/**',
   './*.{js,ts}',
   '.playwright/**',
   '.storybook/**',
