@@ -182,6 +182,9 @@ afterAll(() => {
 const component = (className: string): string =>
   `export const X = () => <div className="${className}" />;\n`;
 
+const lookup = (className: string): string =>
+  `const TONES = {bad: '${className}'};\n\nexport const X = ({tone}: {tone: 'bad'}) => <p className={TONES[tone]} />;\n`;
+
 describe('shadcn token rules', () => {
   it('no-raw-colors is an error in a component and in vendored ui', async () => {
     const eslint = defaultLinter();
@@ -208,6 +211,77 @@ describe('shadcn token rules', () => {
       COMPONENT_FILE,
     );
     expect(ids).toContain('shadcn/no-raw-colors');
+  });
+
+  it.each([
+    'bg-white',
+    'text-black',
+    'border-white/60',
+    'hover:bg-white',
+    'dark:md:text-black/50',
+    'border-t-black',
+    'ring-offset-white',
+  ])('white and black error outside ui, never in vendored ui: %s', async (className) => {
+    const eslint = defaultLinter();
+    const rule = 'shadcn/no-raw-colors';
+    const code = component(className);
+    expect(await lintFile(eslint, code, COMPONENT_FILE)).toContain(rule);
+    expect(await lintFile(eslint, code, UI_TEST_FILE)).toContain(rule);
+    expect(await lintFile(eslint, code, UI_FILE)).not.toContain(rule);
+  });
+
+  it.each([
+    ['bg-red-100', true],
+    ['hover:bg-red-100/50', true],
+    ['bg-white', false],
+    ['dark:text-black/60', false],
+  ])('a raw color in an object looked up by a prop errors: %s', async (className, inVendoredUi) => {
+    const eslint = defaultLinter();
+    const rule = 'no-raw-color-string/no-raw-color-string';
+    const code = lookup(className);
+    expect(await lintFile(eslint, code, COMPONENT_FILE)).toContain(rule);
+    expect(await lintFile(eslint, code, UI_TEST_FILE)).toContain(rule);
+    expect((await lintFile(eslint, code, UI_FILE)).includes(rule)).toBe(
+      inVendoredUi,
+    );
+    expect(
+      await lintFile(eslint, code, 'app/components/x/tests/index.test.tsx'),
+    ).not.toContain(rule);
+  });
+
+  it('a role token in an object looked up by a prop passes', async () => {
+    const ids = await lintFile(
+      defaultLinter(),
+      lookup('bg-background dark:text-foreground/60'),
+      COMPONENT_FILE,
+    );
+    expect(ids).not.toContain('shadcn/no-raw-colors');
+    expect(ids).not.toContain('no-raw-color-string/no-raw-color-string');
+  });
+
+  it.each(['a to-do list', 'from-email', 'stroke-width', 'accent-picker'])(
+    'a string that only looks like an undeclared color passes: %s',
+    async (text) => {
+      const ids = await lintFile(
+        defaultLinter(),
+        `export const LABELS = {a: '${text}'};\n`,
+        COMPONENT_FILE,
+      );
+      expect(ids).not.toContain('shadcn/no-raw-colors');
+      expect(ids).not.toContain('no-raw-color-string/no-raw-color-string');
+    },
+  );
+
+  it('each raw color is reported once, whichever rule finds it', async () => {
+    const ids = await lintFile(
+      defaultLinter(),
+      "const TONES = {bad: 'bg-red-100', good: 'bg-white'};\n\nexport const X = () => <p className={TONES.bad} />;\n",
+      COMPONENT_FILE,
+    );
+    expect(ids.filter((id) => id.includes('raw-color')).toSorted()).toEqual([
+      'no-raw-color-string/no-raw-color-string',
+      'shadcn/no-raw-colors',
+    ]);
   });
 
   it.each([

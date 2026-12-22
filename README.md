@@ -106,7 +106,7 @@ export default prettierConfig({tailwind: false});
 | `storybook`      | `Linter.Config[]`                | `eslint-plugin-storybook` scoped to `*.stories.*` and `.storybook/main.*`                                                                          | optional  |
 | `playwright`     | `Linter.Config[]`                | `eslint-plugin-playwright` scoped to `.playwright/`                                                                                                | optional  |
 | `prettier`       | `Linter.Config[]`                | `eslint-config-prettier`, must be **last** to disable formatting rules                                                                           | required if using Prettier |
-| `shadcn`         | `(opts?) => Linter.Config[]`     | `@shadcn/lint` token rules, `no-raw-form-control` (custom), four curated `react-doctor` composition rules, plus the vendored-ui exemption; see [shadcn factory](#shadcn-factory). Spread **last**, after `prettier`, with the full GAIA composition before it | optional  |
+| `shadcn`         | `(opts?) => Linter.Config[]`     | `@shadcn/lint` token rules, `no-raw-color-string` and `no-raw-form-control` (custom), four curated `react-doctor` composition rules, plus the vendored-ui exemption; see [shadcn factory](#shadcn-factory). Spread **last**, after `prettier`, with the full GAIA composition before it | optional  |
 | `betterTailwind` | `(opts) => Linter.Config[]`      | `eslint-plugin-better-tailwindcss` factory; takes `entryPoint` (path to Tailwind entry CSS) and optional `ignore` (class names to skip)           | optional  |
 | `ignores`        | `Iterable<Linter.Config> & ((opts?) => Linter.Config[])` | `includeIgnoreFile` helper plus GAIA defaults. Spread directly for defaults (`...lint.ignores`) or call with options to override (`...lint.ignores({extra: ['.gaia/**']})`). | recommended |
 
@@ -495,6 +495,13 @@ Blocks it returns:
   `shadcn/no-unknown-classes` is `off` because `better-tailwindcss/no-unknown-classes` (from `betterTailwind`)
   stays the only unknown-class rule. A marker class a library applies, such as
   sonner's `toaster`, is cleared through `betterTailwind({ignore: ['toaster']})`.
+  `shadcn/no-raw-colors` also rejects `white` and `black` (`bg-white`,
+  `border-white/60`), which do not change with the theme.
+- `shadcn/no-raw-color-string`: source files except tests. A raw Tailwind color,
+  `white` or `black` is an error in any string, which covers classes
+  `shadcn/no-raw-colors` cannot follow, such as `TONES[tone]`. Undeclared tokens
+  are not reported there, because ordinary words (`to-do`, `from-email`) read
+  as one.
 - `shadcn/no-raw-form-control`: source files except tests and stories. A raw
   `button`, `input`, `label`, `select` or `textarea` is an error; use the ui
   folder's control. An `input` with a static type of `hidden`, `file` or `range`
@@ -520,7 +527,8 @@ the stock file it covers. `jsx-a11y/anchor-has-content` is one of them:
 `PaginationLink` passes its anchor content through spread `children`, which the
 rule cannot see.
 
-Everything else stays on in vendored ui: `shadcn/no-raw-colors`,
+Everything else stays on in vendored ui: `shadcn/no-raw-colors` and
+`no-raw-color-string` (with `white` and `black` allowed, since registry files use them),
 `react-hooks/rules-of-hooks`, `react-hooks/exhaustive-deps`, and every other
 correctness rule. `components/ui/tests/**` is GAIA-authored and stays fully
 linted, and so does any hook or util beside the registry helpers. If a later
