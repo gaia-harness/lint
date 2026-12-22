@@ -98,7 +98,7 @@ export default prettierConfig({tailwind: false});
 | `react`          | `Linter.Config[]`                | `eslint-plugin-react`, `react-hooks`, `jsx-a11y`, `react-refresh` (Fast Refresh-safe exports), `react-you-might-not-need-an-effect` (Effect misuse), nine `@eslint-react` rules (Effect cleanup, React 19 forms), 77 curated `react-doctor` rules (SSR and hydration, HTML validity, accessibility, render and Effect correctness, performance, motion, component size and complexity), GAIA-specific React rules. See [react-doctor rules](#react-doctor-rules) | required for React apps |
 | `reactRouter`    | `Linter.Config[]`                | Relaxations for React Router framework mode, route-module exports allowed by `react-refresh`, plus a TanStack Query block (`no-imperative-query-fetch` (custom), `@tanstack/eslint-plugin-query` recommended, five `react-doctor` Query rules) and 25 curated `react-doctor` router rules with the capability settings they need. Spread **after** `react`. See [Router-specific rules](#router-specific-rules) | React Router only |
 | `styleHygiene`   | `Linter.Config[]`                | `canonical`, `perfectionist`, `unicorn`, `unused-imports`, `check-file`, `no-warning-comments` (bans a comment that opens with TODO or FIXME)      | required  |
-| `guardrails`     | `Linter.Config[]`                | `regexp` (recommended, ReDoS included), `no-enum` (custom), `no-switch` (custom), `no-jsx-iife` (custom), `no-null-render` (custom), `no-zod-enum` (custom), `cn-conditional` (custom), `no-relative-import-paths`, `sonarjs` (`no-commented-code` included), `import-x`, `max-lines` (see [File size limits](#file-size-limits)), `prefer-arrow-functions`, 14 curated `react-doctor` security and defensive-JS rules | required  |
+| `guardrails`     | `Linter.Config[]`                | `regexp` (recommended, ReDoS included), `no-enum` (custom), `no-jsx-iife` (custom), `no-null-render` (custom), `no-zod-enum` (custom), `cn-conditional` (custom), `no-relative-import-paths`, `sonarjs` (`no-commented-code` included), `import-x`, `max-lines` (see [File size limits](#file-size-limits)), `prefer-arrow-functions`, 14 curated `react-doctor` security and defensive-JS rules | required  |
 | `i18n`           | `Linter.Config[]`                | `i18next/no-literal-string` on raw JSX text under the source dir. See [i18n and Zod](#i18n-and-zod)                                              | optional  |
 | `zod`            | `Linter.Config[]`                | `eslint-plugin-zod` recommended, minus `consistent-import`. See [i18n and Zod](#i18n-and-zod)                                                    | optional  |
 | `testing`        | `Linter.Config[]`                | Vitest + jest-dom config scoped to `*.test.*`, `*.stories.*` and `test/`                                                                          | optional  |
@@ -199,6 +199,21 @@ splitting the module along its concerns. A file that is long by nature (a
 schema or a lookup table) takes an `eslint-disable max-lines` with the reason.
 Committed generated code belongs in `ignores({extra})`.
 
+## Switch statements
+
+`switch` is allowed. In `.ts` and `.tsx` files, `base` requires it to be
+exhaustive with `@typescript-eslint/switch-exhaustiveness-check`:
+
+- A `switch` over a union must have a `case` for every member. A `default` does
+  not count as handling the missing ones, so adding a member to the union
+  reports every `switch` that needs a new case.
+- A `default` on an exhaustive `switch` is optional, for example to throw on a
+  value that breaks its type at runtime.
+- A `switch` over a type that cannot be enumerated, such as `string` or
+  `number`, must have a `default`.
+
+`default-case` is off for those files and stays on for JavaScript.
+
 ## Custom rules included
 
 These rules are implemented inside this package and ship as part of
@@ -215,19 +230,6 @@ Opt out for a file or block:
 
 ```js
 {files: ['src/legacy/**'], rules: {'no-enum/no-enum': 'off'}}
-```
-
-### `no-switch`
-
-Forbids `switch` statements. They are an early-return / lookup-map / `if`
-chain in disguise and are easy to misuse (fallthrough, missing `default`,
-shadowed locals across cases). Replace with a lookup object, an early
-`return` chain, or a discriminated-union exhaustiveness check.
-
-Opt out for a file or block:
-
-```js
-{files: ['src/parser/**'], rules: {'no-switch/no-switch': 'off'}}
 ```
 
 ### `no-jsx-iife`

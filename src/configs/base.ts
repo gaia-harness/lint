@@ -134,7 +134,22 @@ const buildTsEslintConfig = (sourceDir: string): Linter.Config[] => [
         {allowBoolean: true, allowNumber: true},
       ],
       '@typescript-eslint/return-await': 'off',
+      // A `default` does not stand in for a missing union member, so adding a
+      // member reports every `switch` that has to handle it. A `default` that
+      // guards an exhaustive `switch` at runtime is still allowed.
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        {
+          allowDefaultCaseForExhaustiveSwitch: true,
+          considerDefaultExhaustiveForUnions: false,
+          requireDefaultForNonUnion: true,
+        },
+      ],
       '@typescript-eslint/unbound-method': 'off',
+      // Off: `switch-exhaustiveness-check` requires a `default` only where the
+      // type cannot be enumerated. This one demands it on exhaustive switches
+      // too. It stays on for JavaScript, which has no types to check.
+      'default-case': 'off',
     },
   },
   {
