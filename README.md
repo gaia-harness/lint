@@ -646,14 +646,6 @@ This package follows SemVer.
   removal/rename of named exports, default-rule changes that introduce new
   errors in previously-clean code.
 
-## Prereleases
-
-3.0.0 ships first as `3.0.0-rc.N` on the `rc` dist-tag, for GAIA 2.0. Install
-it with `pnpm add -D @gaia-harness/lint@rc`. The `latest` dist-tag stays on 2.x
-until GAIA 2.0.0 ships. The Release workflow publishes from `main` only, so a
-2.x hotfix is cut and published manually by the maintainer from the
-`release/2.x` branch.
-
 ## License
 
 MIT
