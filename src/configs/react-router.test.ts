@@ -15,7 +15,9 @@ import {ESLint, type Linter} from 'eslint';
 import tseslint from 'typescript-eslint';
 import {describe, expect, test} from 'vitest';
 import {buildBase} from './base.js';
-import {react} from './react.js';
+import {buildReact} from './react.js';
+
+const react = buildReact({reactCompiler: true});
 import {buildReactRouter} from './react-router.js';
 
 const ROUTE = 'app/routes/_public+/terms.tsx';
@@ -33,7 +35,7 @@ const severityOf = async (
 };
 
 const withoutRouter = [...buildBase('app'), ...react];
-const withRouter = [...withoutRouter, ...buildReactRouter('app')];
+const withRouter = [...withoutRouter, ...buildReactRouter('app', {reactCompiler: true})];
 
 const QUERY_FETCH_RULE = 'no-imperative-query-fetch/no-imperative-query-fetch';
 
@@ -69,7 +71,7 @@ describe('reactRouter', () => {
   });
 
   test('no-imperative-query-fetch follows a custom sourceDir', async () => {
-    const custom = [...buildBase('src'), ...react, ...buildReactRouter('src')];
+    const custom = [...buildBase('src'), ...react, ...buildReactRouter('src', {reactCompiler: true})];
     expect(await severityOf(custom, 'src/routes/home.tsx', QUERY_FETCH_RULE)).toBe(2);
     expect(await severityOf(custom, 'app/routes/home.tsx', QUERY_FETCH_RULE)).toBe(0);
   });

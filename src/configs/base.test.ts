@@ -10,7 +10,9 @@ import {ESLint, type Linter} from 'eslint';
 import tseslint from 'typescript-eslint';
 import {describe, expect, test} from 'vitest';
 import {buildBase} from './base.js';
-import {react} from './react.js';
+import {buildReact} from './react.js';
+
+const react = buildReact({reactCompiler: true});
 
 const EXPECTED_ENTRY = [
   2,

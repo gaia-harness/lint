@@ -30,3 +30,24 @@ export const RESTRICTED_IMPORT_PATHS = [
     name: '@conform-to/zod',
   },
 ];
+
+/**
+ * React 19 form hooks, banned in the `reactRouter` group only: React Router
+ * owns form state there. Its block spreads `RESTRICTED_IMPORT_PATHS` beside
+ * these. `testing` sets the rule again afterwards, so test and story files
+ * keep the shared bans but not these.
+ */
+export const REACT_ROUTER_RESTRICTED_IMPORT_PATHS = [
+  {
+    importNames: ['useActionState', 'useOptimistic'],
+    message:
+      'Use React Router forms: `useActionData` or `fetcher.data` for the result, `fetcher.formData` for optimistic UI.',
+    name: 'react',
+  },
+  {
+    importNames: ['useFormStatus'],
+    message:
+      'Use React Router forms: `useNavigation().state` or `fetcher.state` for pending UI.',
+    name: 'react-dom',
+  },
+];

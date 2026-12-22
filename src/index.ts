@@ -9,7 +9,7 @@ import {buildI18n} from './configs/i18n.js';
 import {ignores, type GaiaLintIgnoresOptions} from './configs/ignores.js';
 import {playwright} from './configs/playwright.js';
 import {prettier} from './configs/prettier.js';
-import {react} from './configs/react.js';
+import {buildReact} from './configs/react.js';
 import {buildReactRouter} from './configs/react-router.js';
 import {buildShadcn, type GaiaLintShadcnOptions} from './configs/shadcn.js';
 import {storybook} from './configs/storybook.js';
@@ -36,6 +36,14 @@ export type GaiaLintOptions = {
    */
   nodeFiles?: GaiaLintNodeFiles;
   /**
+   * Whether the project runs React Compiler. When true, a manual `useMemo`,
+   * `useCallback` or `memo` is an error. Set it to false without the compiler,
+   * where manual memoization is still the right tool.
+   *
+   * @default true
+   */
+  reactCompiler?: boolean;
+  /**
    * Application source directory (relative to project root). Used to scope
    * file-path-based rules — filename conventions, hook-folder scoping,
    * `no-relative-import-paths` root, etc.
@@ -60,8 +68,8 @@ export type GaiaLintBundle = {
   betterTailwind: (opts: GaiaLintBetterTailwindOptions) => Linter.Config[];
   guardrails: Linter.Config[];
   /**
-   * Opt-in `i18next/no-literal-string` (JSX text only) for projects that
-   * translate their UI. Drop it when the project drops i18n.
+   * Opt-in translation rules for projects that translate their UI: literal JSX
+   * text, and literal `alt`, `aria-label`, `placeholder` and `title`. Drop it when the project drops i18n.
    */
   i18n: Linter.Config[];
   ignores: GaiaLintIgnores;
@@ -105,6 +113,7 @@ const buildIgnoresAccessor = (): GaiaLintIgnores => {
  */
 const gaiaLint = (opts?: GaiaLintOptions): GaiaLintBundle => {
   const sourceDir = opts?.sourceDir ?? 'app';
+  const restrictedSyntaxOptions = {reactCompiler: opts?.reactCompiler ?? true};
   return {
     base: buildBase(sourceDir),
     betterTailwind,
@@ -113,8 +122,8 @@ const gaiaLint = (opts?: GaiaLintOptions): GaiaLintBundle => {
     ignores: buildIgnoresAccessor(),
     playwright,
     prettier,
-    react,
-    reactRouter: buildReactRouter(sourceDir),
+    react: buildReact(restrictedSyntaxOptions),
+    reactRouter: buildReactRouter(sourceDir, restrictedSyntaxOptions),
     shadcn: (shadcnOpts) => buildShadcn(sourceDir, shadcnOpts),
     storybook,
     styleHygiene: buildStyleHygiene(sourceDir, opts?.nodeFiles),

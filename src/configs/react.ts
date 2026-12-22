@@ -8,6 +8,10 @@ import {
   REACT_DOCTOR_REACT_JSX_RULES,
   REACT_DOCTOR_REACT_RULES,
 } from './react-doctor.js';
+import {
+  buildReactRestrictedSyntax,
+  type RestrictedSyntaxOptions,
+} from './restricted-syntax.js';
 
 /**
  * React flat-config block.
@@ -66,7 +70,9 @@ const scopeJsxRules = (config: Linter.Config): Linter.Config[] => {
   ];
 };
 
-export const react: Linter.Config[] = [
+export const buildReact = (
+  restrictedSyntaxOptions: RestrictedSyntaxOptions,
+): Linter.Config[] => [
   // React plugin
   plugins.react,
   // React hooks plugin
@@ -75,8 +81,17 @@ export const react: Linter.Config[] = [
   plugins.reactA11y,
   // Airbnb React recommended config, its JSX rules scoped to JSX files
   ...configs.react.recommended.flatMap(scopeJsxRules),
-  // Off on every script file, as before: `base` turns it on for TypeScript
-  // files through Airbnb's React TypeScript config.
+  // Replaces the shorter `base` list. Every script file, because a `.ts` hook
+  // can call `useMemo`.
+  {
+    ignores: ['**/*.d.ts'],
+    name: 'react/no-restricted-syntax',
+    rules: {
+      'no-restricted-syntax': buildReactRestrictedSyntax(
+        restrictedSyntaxOptions,
+      ),
+    },
+  },
   {
     name: 'react-custom/jsx-filename-extension',
     rules: {

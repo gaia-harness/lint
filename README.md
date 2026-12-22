@@ -53,6 +53,7 @@ top of `eslint.config.mjs` and spread the returned configs into
 | ----------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `sourceDir` | `string` | `'app'` | Project source directory (relative to repo root). Used to scope filename conventions, hook-folder rules, and the `no-relative-import-paths` root path. |
 | `nodeFiles` | `{include: string[]; exclude?: string[]}` | none | Globs of files that run in Node besides Playwright specs and `.server` files and directories (all already covered), such as a Vitest node project's tests. Turns `unicorn/require-css-escape` off there, since `CSS` is undefined in Node and its autofix would crash them. |
+| `reactCompiler` | `boolean` | `true` | Whether the project runs React Compiler. When `true`, a manual `useMemo`, `useCallback` or `memo` is an error. Set it to `false` without the compiler. |
 
 Non-GAIA projects that store source under `src/` (or any other path):
 
@@ -94,20 +95,37 @@ export default prettierConfig({tailwind: false});
 
 | Property         | Shape                            | Includes                                                                                                                                          | Required? |
 | ---------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `base`           | `Linter.Config[]`                | JS recommended, TypeScript (typescript-eslint), `import-x`, unused-disable-directive reporting at error, `eslint-comments` (every disable states a reason), `prefer-arrow-functions`, lodash/underscore guard, `no-restricted-imports` (bans bare `@conform-to/zod`) | required  |
-| `react`          | `Linter.Config[]`                | `eslint-plugin-react`, `react-hooks`, `jsx-a11y`, `react-refresh` (Fast Refresh-safe exports), `react-you-might-not-need-an-effect` (Effect misuse), nine `@eslint-react` rules (Effect cleanup, React 19 forms), 77 curated `react-doctor` rules (SSR and hydration, HTML validity, accessibility, render and Effect correctness, performance, motion, component size and complexity), GAIA-specific React rules. See [react-doctor rules](#react-doctor-rules) | required for React apps |
-| `reactRouter`    | `Linter.Config[]`                | Relaxations for React Router framework mode, route-module exports allowed by `react-refresh`, plus a TanStack Query block (`no-imperative-query-fetch` (custom), `@tanstack/eslint-plugin-query` recommended, five `react-doctor` Query rules) and 25 curated `react-doctor` router rules with the capability settings they need. Spread **after** `react`. See [Router-specific rules](#router-specific-rules) | React Router only |
+| `base`           | `Linter.Config[]`                | JS recommended, TypeScript (typescript-eslint), `import-x`, unused-disable-directive reporting at error, `eslint-comments` (every disable states a reason), `prefer-arrow-functions`, lodash/underscore guard, `no-restricted-imports` (bans bare `@conform-to/zod`), `no-restricted-syntax` for plain TypeScript (see [Restricted syntax](#restricted-syntax)) | required  |
+| `react`          | `Linter.Config[]`                | `eslint-plugin-react`, `react-hooks`, `jsx-a11y`, `react-refresh` (Fast Refresh-safe exports), `react-you-might-not-need-an-effect` (Effect misuse), nine `@eslint-react` rules (Effect cleanup, React 19 forms), 74 curated `react-doctor` rules (SSR and hydration, HTML validity, accessibility, render and Effect correctness, performance, motion, component size and complexity, handler names), React `no-restricted-syntax` selectors, GAIA-specific React rules. See [react-doctor rules](#react-doctor-rules) | required for React apps |
+| `reactRouter`    | `Linter.Config[]`                | Relaxations for React Router framework mode, route-module exports allowed by `react-refresh`, bans on React 19 form hooks and a route `meta` export, plus a TanStack Query block (`no-imperative-query-fetch` (custom), `@tanstack/eslint-plugin-query` recommended, five `react-doctor` Query rules) and 25 curated `react-doctor` router rules with the capability settings they need. Spread **after** `react`. See [Router-specific rules](#router-specific-rules) | React Router only |
 | `styleHygiene`   | `Linter.Config[]`                | `canonical`, `perfectionist`, `unicorn`, `unused-imports`, `check-file`, `no-warning-comments` (bans a comment that opens with TODO or FIXME)      | required  |
-| `guardrails`     | `Linter.Config[]`                | `regexp` (recommended, ReDoS included), `no-enum` (custom), `no-jsx-iife` (custom), `no-null-render` (custom), `no-zod-enum` (custom), `cn-conditional` (custom), `no-relative-import-paths`, `sonarjs` (`no-commented-code` included), `import-x`, `max-lines` (see [File size limits](#file-size-limits)), `prefer-arrow-functions`, 14 curated `react-doctor` security and defensive-JS rules | required  |
-| `i18n`           | `Linter.Config[]`                | `i18next/no-literal-string` on raw JSX text under the source dir. See [i18n and Zod](#i18n-and-zod)                                              | optional  |
-| `zod`            | `Linter.Config[]`                | `eslint-plugin-zod` recommended, minus `consistent-import`. See [i18n and Zod](#i18n-and-zod)                                                    | optional  |
+| `guardrails`     | `Linter.Config[]`                | `regexp` (recommended, ReDoS included), `no-enum` (custom), `no-forgotten-template` (custom), `no-jsx-iife` (custom), `no-null-render` (custom), `no-zod-enum` (custom), `cn-conditional` (custom), `no-relative-import-paths`, `sonarjs` (`no-commented-code` included), `import-x`, `max-lines` (see [File size limits](#file-size-limits)), `prefer-arrow-functions`, 18 curated `react-doctor` security, defensive-JS and performance rules that hold in plain TypeScript | required  |
+| `i18n`           | `Linter.Config[]`                | `i18next/no-literal-string` on raw JSX text and `no-literal-ui-attribute` (custom) under the source dir. See [i18n and Zod](#i18n-and-zod)                                              | optional  |
+| `zod`            | `Linter.Config[]`                | `eslint-plugin-zod` recommended, minus `consistent-import` and `no-native-enum`. See [i18n and Zod](#i18n-and-zod)                                                    | optional  |
 | `testing`        | `Linter.Config[]`                | Vitest + jest-dom config scoped to `*.test.*`, `*.stories.*` and `test/`                                                                          | optional  |
 | `storybook`      | `Linter.Config[]`                | `eslint-plugin-storybook` scoped to `*.stories.*` and `.storybook/main.*`                                                                          | optional  |
 | `playwright`     | `Linter.Config[]`                | `eslint-plugin-playwright` scoped to `.playwright/`                                                                                                | optional  |
 | `prettier`       | `Linter.Config[]`                | `eslint-config-prettier`, must be **last** to disable formatting rules                                                                           | required if using Prettier |
-| `shadcn`         | `(opts?) => Linter.Config[]`     | `@shadcn/lint` token rules, four curated `react-doctor` composition rules, plus the vendored-ui exemption; see [shadcn factory](#shadcn-factory). Spread **last**, after `prettier`, with the full GAIA composition before it | optional  |
+| `shadcn`         | `(opts?) => Linter.Config[]`     | `@shadcn/lint` token rules, `no-raw-form-control` (custom), four curated `react-doctor` composition rules, plus the vendored-ui exemption; see [shadcn factory](#shadcn-factory). Spread **last**, after `prettier`, with the full GAIA composition before it | optional  |
 | `betterTailwind` | `(opts) => Linter.Config[]`      | `eslint-plugin-better-tailwindcss` factory; takes `entryPoint` (path to Tailwind entry CSS) and optional `ignore` (class names to skip)           | optional  |
 | `ignores`        | `Iterable<Linter.Config> & ((opts?) => Linter.Config[])` | `includeIgnoreFile` helper plus GAIA defaults. Spread directly for defaults (`...lint.ignores`) or call with options to override (`...lint.ignores({extra: ['.gaia/**']})`). | recommended |
+
+### Projects without a UI
+
+A CLI, a server or a library leaves out `react` and every other frontend block:
+
+```js
+const lint = gaiaLint({sourceDir: 'src'});
+
+export default defineConfig([
+  ...lint.ignores,
+  ...lint.base,
+  ...lint.testing,
+  ...lint.styleHygiene,
+  ...lint.guardrails,
+  ...lint.prettier,
+]);
+```
 
 ## Override patterns
 
@@ -232,6 +250,13 @@ Opt out for a file or block:
 {files: ['src/legacy/**'], rules: {'no-enum/no-enum': 'off'}}
 ```
 
+### `no-forgotten-template`
+
+Reports a `${name}` placeholder in a quoted string when `name` is a variable in
+scope, which means the backticks were forgotten. It replaces the core
+`no-template-curly-in-string`, which also reports shell and GitHub Actions text
+(`'echo ${HOME}'`).
+
 ### `no-jsx-iife`
 
 Forbids IIFEs (`{(() => { ... })()}`) inside JSX expression containers in `.tsx` and `.jsx` files. IIFEs obscure intent and allocate a new function on every render. Compute the value in a variable before the return statement, or use an inline `&&` expression instead.
@@ -289,6 +314,40 @@ Opt out for a file or block:
 {files: ['src/legacy/**'], rules: {'cn-conditional/cn-conditional': 'off'}}
 ```
 
+## Restricted syntax
+
+`base` sets `no-restricted-syntax` on every file except `.d.ts`:
+
+| Reported | Use instead |
+| --- | --- |
+| `export default function foo() {}` | `const foo = () => {}; export default foo;` |
+| `Boolean(value)` | `!!value`; `items.filter(Boolean)` passes |
+
+`react` keeps those and adds:
+
+| Reported | Use instead |
+| --- | --- |
+| `cond ? <A /> : null` | `cond && <A />` |
+| `items.length && <A />` | `items.length > 0 && <A />` |
+| `<Context.Consumer>` | `use(Context)` |
+| a template literal in `className` | `cn` |
+| `React.ReactNode` and other `React.` types | `import type {ReactNode} from 'react'` |
+| `useState<T \| null>(null)` | `useState<T>()`; types ending in `Element` or `Ref` pass, since React hands `null` to a callback ref |
+| `useMemo`, `useCallback`, `memo` | nothing: React Compiler memoizes. Off with `reactCompiler: false` |
+
+A memo the compiler cannot cover takes an inline disable with its reason.
+`reactRouter` adds one selector for route modules, a `meta` export: render
+`<title>` and `<meta>` in the page. Vendored shadcn ui keeps only the
+default-export row and the first two `react` rows.
+
+Spread `react` after `base`, and `reactRouter` after `react`. Each sets this
+rule with a longer list, and the last one wins: in the wrong order the longer
+list is lost without a warning.
+
+Flat config replaces a rule's options instead of merging them, so setting
+`no-restricted-syntax` in your own config drops all of these for the files it
+matches.
+
 ## Router-specific rules
 
 `reactRouter` is opt-in because it is **subtractive**. `storybook` and
@@ -323,6 +382,11 @@ clientLoader, read with `useSuspenseQuery(options)` in the component. It
 matches by method name, so it fires whether or not TanStack Query is
 installed.
 
+It also bans the React 19 form hooks (`useActionState`, `useOptimistic`,
+`useFormStatus`) under the source dir, because React Router owns form state:
+use `useActionData`, `useNavigation` and `useFetcher`. Test and story files are
+exempt.
+
 `react` turns on `react-refresh/only-export-components`, because a module that
 exports anything besides components cannot be hot-swapped and Fast Refresh
 falls back to a full reload. `reactRouter` lets route modules (`**/routes/**`
@@ -338,18 +402,18 @@ projects nothing.
 
 ## react-doctor rules
 
-125 rules from [`eslint-plugin-react-doctor`](https://www.react.doctor/docs/configuration/eslint-and-oxlint-plugins), chosen one by one; no preset is spread. The presets turn back on rules this config turns off on purpose and carry hundreds of rules for libraries it does not cover. The plugin is pinned to an exact version because its rule set changes between releases, and ESLint fails a config that names a rule the installed plugin no longer ships. Every curated id and severity lives in `src/configs/react-doctor.ts`, grouped with the reason for each group, and a snapshot test pins the full list.
+126 rules from [`eslint-plugin-react-doctor`](https://www.react.doctor/docs/configuration/eslint-and-oxlint-plugins), chosen one by one; no preset is spread. The presets turn back on rules this config turns off on purpose and carry hundreds of rules for libraries it does not cover. The plugin is pinned to an exact version because its rule set changes between releases, and ESLint fails a config that names a rule the installed plugin no longer ships. Every curated id and severity lives in `src/configs/react-doctor.ts`, grouped with the reason for each group, and a snapshot test pins the full list.
 
 | Block | Groups |
 | --- | --- |
-| `react` (77) | SSR and hydration, HTML validity, accessibility, render and state purity, Effect lifecycle, performance (including images and scripts), motion and font, component and hook size and complexity |
+| `react` (74) | SSR and hydration, HTML validity, accessibility, render and state purity, Effect lifecycle, performance (including images and scripts), motion and font, component and hook size and complexity, handler names |
 | `reactRouter` (30) | 24 framework-mode rules (loaders, actions, middleware, sessions, cookies, search params, navigation, error UI, the server entry); five Query rules in the Query block; `no-unguarded-browser-global-at-module-scope` on source files only, not tests or stories |
-| `guardrails` (14) | auth tokens in web storage, secrets in client code, dynamic `RegExp` input, path containment, `window.open` without `noopener`, throwing and NaN-producing parses, and similar |
+| `guardrails` (18) | sequential independent awaits, `Intl` built per call, spread in `reduce`, unchecked `fetch` status, auth tokens in web storage, secrets in client code, dynamic `RegExp` input, path containment, `window.open` without `noopener`, throwing and NaN-producing parses, and similar |
 | `shadcn()` (4) | icon Button label, DialogContent title, InputGroup controls, TabsTrigger inside TabsList |
 
-In `react`, the 40 rules that read only JSX (HTML validity, accessibility, images and scripts, motion and font, and two input and pointer rules) run on `.jsx` and `.tsx` files; a test checks that each still listens to JSX nodes only. The rest run on every script file, because a `.ts` hook can trip them. The same split applies to `react`'s other plugins: `eslint-plugin-react`, `jsx-a11y`, the `@stylistic` JSX rules and `@eslint-react/no-context-provider` run on `.jsx` and `.tsx`; `react-hooks`, `react-you-might-not-need-an-effect` and the other `@eslint-react` rules run everywhere. The plugins stay registered on every file.
+In `react`, the 41 rules that read only JSX (HTML validity, accessibility, images and scripts, motion and font, handler names, and two input and pointer rules) run on `.jsx` and `.tsx` files; a test checks that each still listens to JSX nodes only. The rest run on every script file, because a `.ts` hook can trip them. The same split applies to `react`'s other plugins: `eslint-plugin-react`, `jsx-a11y`, the `@stylistic` JSX rules and `@eslint-react/no-context-provider` run on `.jsx` and `.tsx`; `react-hooks`, `react-you-might-not-need-an-effect` and the other `@eslint-react` rules run everywhere. The plugins stay registered on every file.
 
-The vendored shadcn ui files skip the four shadcn rules (they check how GAIA code composes the primitives) and the three motion and font rules (registry classes).
+The vendored shadcn ui files skip the four shadcn rules (they check how GAIA code composes the primitives), the three motion and font rules (registry classes), and `no-generic-handler-names` (house style).
 
 `no-giant-component` reports a component over 300 lines. `no-high-complexity-react-function` reports a component or `use*` hook over 15 cyclomatic or cognitive complexity. Both thresholds are fixed upstream. They stand in for the sonarjs size and complexity rules, which stay off because they do not model components and hooks.
 
@@ -367,8 +431,10 @@ Both are opt-in arrays: spread them only when the project uses the library.
 
 `lint.i18n` turns on `i18next/no-literal-string` in `jsx-text-only` mode for
 `.tsx`/`.jsx` under the source dir. It reports raw text between JSX tags
-(`<p>Hello</p>`), which should come from `t()`. Attributes are not checked,
-since `data-slot`, `htmlFor` and `value` strings are not UI copy. Stories,
+(`<p>Hello</p>`), which should come from `t()`. `no-literal-ui-attribute`
+(custom) does the same for the attributes a user reads or hears: `alt`,
+`aria-label`, `placeholder` and `title`. Other attributes are not checked, since
+`data-slot`, `htmlFor` and `value` strings are not UI copy. Stories,
 tests, `tests/` helpers and the vendored `components/ui/*.tsx` files are
 exempt. Text that must stay untranslated, such as an error boundary that has to
 render without i18n, takes an inline disable with a reason. A project that
@@ -376,10 +442,10 @@ drops i18n removes the line, and adds it back if it adds a language later.
 
 `lint.zod` turns on `eslint-plugin-zod`'s recommended set for Zod 4:
 conflicting or duplicate checks, `.optional()` with `.default()`, a `throw`
-inside `.refine()`, a refine without an error message, `z.nativeEnum`,
-`z.any()`, and the Zod 3 forms Zod 4 deprecates. `consistent-import` is off
+inside `.refine()`, a refine without an error message, `z.any()`, and the Zod 3 forms Zod 4 deprecates. `consistent-import` is off
 because it wants `import * as z from 'zod'`, and GAIA writes
-`import {z} from 'zod'`.
+`import {z} from 'zod'`. `no-native-enum` is off because it recommends
+`z.enum()`; `no-zod-enum` in `guardrails` reports `z.nativeEnum` instead.
 
 ## Tailwind / better-tailwindcss factory
 
@@ -429,6 +495,10 @@ Blocks it returns:
   `shadcn/no-unknown-classes` is `off` because `better-tailwindcss/no-unknown-classes` (from `betterTailwind`)
   stays the only unknown-class rule. A marker class a library applies, such as
   sonner's `toaster`, is cleared through `betterTailwind({ignore: ['toaster']})`.
+- `shadcn/no-raw-form-control`: source files except tests and stories. A raw
+  `button`, `input`, `label`, `select` or `textarea` is an error; use the ui
+  folder's control. An `input` with a static type of `hidden`, `file` or `range`
+  passes.
 - `shadcn/vendored-ui`: the `uiFiles` only. See below.
 - `shadcn/restyle-fallback`: only when `restyleOffFiles` is non-empty.
 

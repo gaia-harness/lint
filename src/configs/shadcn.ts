@@ -1,11 +1,13 @@
 import {plugin as shadcnPlugin} from '@shadcn/lint';
 import type {ESLint, Linter} from 'eslint';
+import noRawFormControlPlugin from '../plugins/no-raw-form-control.js';
 import {
   MOTION_FONT_RULES,
   REACT_DOCTOR_PLUGINS,
   REACT_DOCTOR_SHADCN_RULES,
 } from './react-doctor.js';
 import {RESTRICTED_IMPORT_PATHS} from './restricted-imports.js';
+import {VENDORED_RESTRICTED_SYNTAX} from './restricted-syntax.js';
 
 export type GaiaLintShadcnOptions = {
   /**
@@ -218,6 +220,13 @@ const VENDORED_UI_RULES_OFF: Linter.RulesRecord = {
     'error',
     {paths: RESTRICTED_IMPORT_PATHS.filter((entry) => entry.name !== 'react')},
   ],
+  // The registry writes `React.ComponentProps` and calls `useMemo`
+  // (field.tsx, chart.tsx). Only the render-safety selectors stay on.
+  'no-restricted-syntax': VENDORED_RESTRICTED_SYNTAX,
+  // These files are the form controls.
+  'no-raw-form-control/no-raw-form-control': 'off',
+  // Handler names are house style.
+  'react-doctor/no-generic-handler-names': 'off',
   // Registry items may carry an arbitrary color the token contract bans.
   'better-tailwindcss/no-restricted-classes': 'off',
   // input-otp.tsx and navigation-menu.tsx carry registry classes GAIA's theme
@@ -245,6 +254,8 @@ const VENDORED_UI_RULES_OFF: Linter.RulesRecord = {
  *   `no-arbitrary-values` and `no-unknown-classes` off (better-tailwindcss's
  *   `no-unknown-classes` stays the only unknown-class rule), and
  *   `better-tailwindcss/no-restricted-classes` banning arbitrary colors.
+ * - `shadcn/no-raw-form-control`: source files except tests and stories; a
+ *   raw `button`, `input`, `label`, `select` or `textarea` is an error.
  * - `shadcn/vendored-ui`: `uiFiles` only; `prettier/prettier` and the house
  *   style rules (plus the maintainer-sanctioned correctness-class rules the
  *   shadcn source trips) off. `shadcn/no-raw-colors`,
@@ -315,6 +326,14 @@ export const buildShadcn = (
       name: 'react-doctor/shadcn',
       plugins: REACT_DOCTOR_PLUGINS,
       rules: REACT_DOCTOR_SHADCN_RULES,
+    },
+    // Tests and stories may render a raw control as a fixture.
+    {
+      files: [`${sourceDir}/**/*.{jsx,tsx}`],
+      ignores: ['**/*.test.*', '**/*.stories.*', '**/tests/**'],
+      name: 'shadcn/no-raw-form-control',
+      plugins: {'no-raw-form-control': noRawFormControlPlugin},
+      rules: {'no-raw-form-control/no-raw-form-control': 'error'},
     },
     {
       files: uiFiles,
