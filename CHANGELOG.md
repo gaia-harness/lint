@@ -1,5 +1,13 @@
 # @gaia-react/lint
 
+## 3.5.1
+
+### Patch Changes
+
+- [#121](https://github.com/gaia-harness/lint/pull/121) [`53601eb`](https://github.com/gaia-harness/lint/commit/53601ebecb143a170475f2beecf264f713ba6919) Thanks [@stevensacks](https://github.com/stevensacks)! - Turn off `react-doctor/js-hoist-intl` in JSX files, in `use-*` files anywhere and in `hooks` folders under `sourceDir` when `reactCompiler` is true, the default. The rule asked for a `useMemo` that the manual memo ban rejects, so a formatter that depends on the user's locale could not pass both. React Compiler already caches such a formatter's result. The rule still reports in other files, which the compiler does not cover, and everywhere with `reactCompiler: false`.
+
+  Disable comments for the rule in those files are now reported as unused; `eslint --fix` removes them.
+
 ## 3.5.0
 
 ### Minor Changes
