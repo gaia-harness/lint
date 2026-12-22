@@ -4,6 +4,7 @@ import {configs, plugins, rules} from 'eslint-config-airbnb-extended';
 import preferArrowFunctions from 'eslint-plugin-prefer-arrow-functions';
 import lodashUnderscore from 'eslint-plugin-you-dont-need-lodash-underscore';
 import {RESTRICTED_IMPORT_PATHS} from './restricted-imports.js';
+import {BASE_RESTRICTED_SYNTAX} from './restricted-syntax.js';
 import type {ESLint, Linter} from 'eslint';
 
 const jsConfig: Linter.Config[] = [
@@ -63,8 +64,22 @@ const typescriptConfig: Linter.Config[] = [
   // Strict TypeScript rules
   rules.typescript.typescriptEslintStrict,
   rules.typescript.stylistic,
-  // Airbnb React TypeScript config
-  ...configs.react.typescript,
+  // Airbnb React TypeScript config, for its `import-x` settings. Its one
+  // `react/*` rule is dropped: ESLint rejects a rule whose plugin is not
+  // loaded, so keeping it would force every project to spread `react`.
+  ...configs.react.typescript.filter(
+    ({rules: configRules}) =>
+      !Object.keys(configRules ?? {}).some((rule) => rule.startsWith('react/')),
+  ),
+  {
+    files: ['**/*.ts?(x)'],
+    name: 'typescript/no-bitwise-off',
+    rules: {
+      // The rule guards against `|` typed for `||`, which TypeScript rejects on
+      // booleans. What is left is real bit work, such as file modes.
+      'no-bitwise': 'off',
+    },
+  },
   {
     files: ['./*.ts'],
     name: 'root-ts-files',
@@ -327,63 +342,17 @@ const preferArrowFunctionsConfig: Linter.Config[] = [
 ];
 
 /**
- * All `no-restricted-syntax` selectors live in one config object. ESLint flat
- * config merges this rule key by replacement (last match wins), not
- * concatenation, so a second block matching the same files would silently
- * clobber these selectors. Each selector carries its own message.
+ * Plain TypeScript selectors only. `react`, `reactRouter` and `shadcn` set the
+ * rule again with longer lists, all built in `restricted-syntax.ts`.
  *
  * `.d.ts` is ignored: ambient `export default function …(): T;` declarations
- * have no body to convert, and type-definition files contain no render code.
+ * have no body to convert.
  */
 const restrictedSyntaxConfig: Linter.Config[] = [
   {
     ignores: ['**/*.d.ts'],
     name: 'gaia/no-restricted-syntax',
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          // `prefer-arrow-functions` has a hardcoded exemption for named
-          // default-exported declarations
-          // (`guard.js:hasNameAndIsExportedAsDefaultExport`), so
-          // `export default function Foo() {}` slips through. This selector
-          // closes that gap.
-          message:
-            'Use `const Name = () => {}; export default Name;` instead. The prefer-arrow-functions plugin exempts named default-exported declarations upstream.',
-          selector: 'ExportDefaultDeclaration > FunctionDeclaration',
-        },
-        {
-          // GAIA never renders `null`. `cond ? <JSX/> : null` is the
-          // numeric-0-safe `&&` guard written the long way. Both JSX-null
-          // ternary selectors only match a JSXElement/JSXFragment branch, so
-          // they are inert outside `.tsx`/`.jsx`.
-          message:
-            'Do not render `null` from a ternary. Use a boolean-guarded `&&`: `cond && <JSX/>` (coerce a numeric/falsy guard with `!!cond`).',
-          selector:
-            "ConditionalExpression[alternate.raw='null']:matches([consequent.type='JSXElement'], [consequent.type='JSXFragment'])",
-        },
-        {
-          message:
-            'Do not render `null` from a ternary. Invert the condition and use `&&`: `!cond && <JSX/>`.',
-          selector:
-            "ConditionalExpression[consequent.raw='null']:matches([alternate.type='JSXElement'], [alternate.type='JSXFragment'])",
-        },
-        {
-          // A `.length` left operand is always numeric, so `&&` returns the
-          // literal `0` (a renderable value) when the list is empty, leaking
-          // "0" into the DOM. `.length` is the single most common numeric-0
-          // leak and flagging it has zero false positives. The general
-          // `count && <JSX/>` case is caught by `sonarjs/jsx-no-leaked-render`
-          // in `guardrails`, which needs type information; this selector
-          // needs none, so it still holds where types are unavailable.
-          // Report-only: a blind rewrite is unsafe in general.
-          message:
-            'A numeric `.length` left operand leaks "0" into the DOM when empty. Force a real boolean: `items.length > 0 && <JSX/>`.',
-          selector:
-            "LogicalExpression[operator='&&'][left.property.name='length']:matches([right.type='JSXElement'],[right.type='JSXFragment'])",
-        },
-      ],
-    },
+    rules: {'no-restricted-syntax': BASE_RESTRICTED_SYNTAX},
   },
 ];
 

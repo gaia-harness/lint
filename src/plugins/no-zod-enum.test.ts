@@ -45,6 +45,11 @@ ruleTester.run('no-zod-enum', noZodEnumRule, {
       code: "const schema = z.enum(['a', 'b']);",
       errors: [{messageId: 'noZodEnum'}],
     },
+    // The deprecated native form gets the same replacement.
+    {
+      code: 'const schema = z.nativeEnum(Colors);',
+      errors: [{messageId: 'noZodEnum'}],
+    },
     // 7. z.enum over a referenced const is still flagged.
     {
       code: 'const schema = z.enum(Colors);',

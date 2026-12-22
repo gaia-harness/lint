@@ -104,10 +104,8 @@ const REACT_RULES: Record<string, number> = {
   'no-side-effect-in-state-updater-function': WARN,
   // Effect lifecycle
   'no-fetch-in-effect': WARN,
-  'no-fetch-response-used-without-status-check': WARN,
   'no-set-state-after-await-in-effect': WARN,
   // performance
-  'async-parallel': WARN,
   'rerender-lazy-state-init': WARN,
   // size and complexity
   'no-giant-component': WARN,
@@ -155,6 +153,11 @@ const MODULE_SCOPE_RULE = 'no-unguarded-browser-global-at-module-scope';
 
 /** Rules owned by `guardrails`: every TS/JS file. */
 const GUARDRAIL_RULES: Record<string, number> = {
+  // Plain TypeScript rules, so a project without `react` gets them too.
+  'async-parallel': WARN,
+  'js-hoist-intl': WARN,
+  'no-fetch-response-used-without-status-check': WARN,
+  'no-spread-accumulator-in-reduce': WARN,
   'auth-token-in-web-storage': WARN,
   'no-non-null-assertion-on-maybe-undefined-result': WARN,
   'no-path-prefix-containment': WARN,
@@ -163,8 +166,8 @@ const GUARDRAIL_RULES: Record<string, number> = {
   'window-open-without-noopener': WARN,
 };
 
-/** 125 curated rules minus the four `shadcn()` owns. */
-const NON_SHADCN_RULE_COUNT = 121;
+/** 126 curated rules minus the four `shadcn()` owns. */
+const NON_SHADCN_RULE_COUNT = 122;
 
 const enabledReactDoctorRules = async (
   config: Linter.Config[],

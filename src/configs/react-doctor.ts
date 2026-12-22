@@ -103,7 +103,6 @@ const EFFECT_RULES: Linter.RulesRecord = {
   'react-doctor/effect-raf-loop-needs-cancel': 'warn',
   'react-doctor/no-create-object-url-without-revoke': 'warn',
   'react-doctor/no-fetch-in-effect': 'warn',
-  'react-doctor/no-fetch-response-used-without-status-check': 'warn',
   'react-doctor/no-loading-flag-reset-outside-finally': 'warn',
   'react-doctor/no-promise-then-side-effect-in-effect-without-catch': 'warn',
   'react-doctor/no-set-state-after-await-in-effect': 'warn',
@@ -114,17 +113,13 @@ const EFFECT_RULES: Linter.RulesRecord = {
 };
 
 /**
- * `react`: sequential independent awaits, work repeated every render or call,
- * and image and script loading.
+ * `react`: work repeated every render, and image and script loading.
  */
 const PERFORMANCE_RULES: Linter.RulesRecord = {
-  'react-doctor/async-parallel': 'warn',
-  'react-doctor/js-hoist-intl': 'warn',
   'react-doctor/no-eager-new-in-use-state-initializer': 'warn',
   'react-doctor/no-img-lazy-with-high-fetchpriority': 'warn',
   'react-doctor/no-img-without-dimensions': 'warn',
   'react-doctor/no-mixed-srcset-descriptors': 'warn',
-  'react-doctor/no-spread-accumulator-in-reduce': 'warn',
   'react-doctor/no-srcset-without-sizes': 'warn',
   'react-doctor/rendering-script-defer-async': 'warn',
   'react-doctor/rerender-lazy-ref-init': 'warn',
@@ -153,6 +148,15 @@ const SIZE_RULES: Linter.RulesRecord = {
 };
 
 /**
+ * `react`: a handler named after its event (`onClick={handleClick}`) says when
+ * it runs, not what it does. Exact matches only: `onClick={handleChange}`
+ * passes. Off in vendored shadcn ui.
+ */
+const NAMING_RULES: Linter.RulesRecord = {
+  'react-doctor/no-generic-handler-names': 'warn',
+};
+
+/**
  * `react`, JSX files only: every rule here listens to JSX nodes and nothing
  * else, so it cannot report on a file without JSX. A test in
  * `react-doctor.test.ts` checks each one's listeners, so a plugin bump that
@@ -162,6 +166,7 @@ const JSX_ONLY_RULE_IDS = new Set([
   ...Object.keys(HTML_RULES),
   ...Object.keys(A11Y_RULES),
   ...Object.keys(MOTION_FONT_RULES),
+  ...Object.keys(NAMING_RULES),
   'react-doctor/no-controlled-input-value-without-state-update',
   'react-doctor/no-img-lazy-with-high-fetchpriority',
   'react-doctor/no-img-without-dimensions',
@@ -179,6 +184,7 @@ const ALL_REACT_RULES: Linter.RulesRecord = {
   ...EFFECT_RULES,
   ...PERFORMANCE_RULES,
   ...MOTION_FONT_RULES,
+  ...NAMING_RULES,
   ...SIZE_RULES,
 };
 
@@ -249,16 +255,24 @@ export const REACT_DOCTOR_MODULE_SCOPE_RULES: Linter.RulesRecord = {
   'react-doctor/no-unguarded-browser-global-at-module-scope': 'warn',
 };
 
-/** `guardrails`: security and defensive-JS classes sonarjs and regexp miss. */
+/**
+ * `guardrails`: security, defensive-JS and performance classes sonarjs and
+ * regexp miss. Only rules that hold in plain TypeScript, since a CLI or a
+ * server spreads `guardrails` without `react`.
+ */
 export const REACT_DOCTOR_GUARDRAIL_RULES: Linter.RulesRecord = {
+  'react-doctor/async-parallel': 'warn',
   'react-doctor/auth-token-in-web-storage': 'warn',
+  'react-doctor/js-hoist-intl': 'warn',
   'react-doctor/no-document-write': 'warn',
+  'react-doctor/no-fetch-response-used-without-status-check': 'warn',
   'react-doctor/no-fill-map-element-as-key': 'warn',
   'react-doctor/no-non-literal-selector-query-without-try-catch': 'warn',
   'react-doctor/no-non-null-assertion-on-maybe-undefined-result': 'warn',
   'react-doctor/no-nullish-coalescing-arithmetic-precedence': 'warn',
   'react-doctor/no-path-prefix-containment': 'warn',
   'react-doctor/no-secrets-in-client-code': 'warn',
+  'react-doctor/no-spread-accumulator-in-reduce': 'warn',
   'react-doctor/no-sync-xhr': 'warn',
   'react-doctor/no-unescaped-dynamic-string-in-regexp': 'warn',
   'react-doctor/no-unguarded-numeric-input-parse': 'warn',

@@ -37,6 +37,7 @@ exports[`react-doctor shadcn rules > the curated react-doctor rule set and sever
   "react-doctor/no-fetch-response-used-without-status-check 1",
   "react-doctor/no-fill-map-element-as-key 1",
   "react-doctor/no-focusable-content-in-aria-hidden 1",
+  "react-doctor/no-generic-handler-names 1",
   "react-doctor/no-giant-component 1",
   "react-doctor/no-high-complexity-react-function 1",
   "react-doctor/no-hover-only-reveal 1",

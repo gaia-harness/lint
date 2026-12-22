@@ -9,6 +9,14 @@ import {
   REACT_DOCTOR_QUERY_RULES,
   REACT_DOCTOR_REACT_ROUTER_RULES,
 } from './react-doctor.js';
+import {
+  REACT_ROUTER_RESTRICTED_IMPORT_PATHS,
+  RESTRICTED_IMPORT_PATHS,
+} from './restricted-imports.js';
+import {
+  buildRouteRestrictedSyntax,
+  type RestrictedSyntaxOptions,
+} from './restricted-syntax.js';
 
 /**
  * `@tanstack/eslint-plugin-query`'s recommended rules, read from its flat
@@ -80,7 +88,10 @@ const ROUTE_MODULE_EXPORTS = [
  * Router's route-module names (`loader`, `action`, `meta`, ...) beside their
  * component without tripping `react-refresh/only-export-components`.
  */
-export const buildReactRouter = (sourceDir: string): Linter.Config[] => [
+export const buildReactRouter = (
+  sourceDir: string,
+  restrictedSyntaxOptions: RestrictedSyntaxOptions,
+): Linter.Config[] => [
   {
     files: ['**/routes/**/*.tsx'],
     name: 'react-router/routes',
@@ -96,6 +107,31 @@ export const buildReactRouter = (sourceDir: string): Linter.Config[] => [
       'react-refresh/only-export-components': [
         'error',
         {...ONLY_EXPORT_COMPONENTS_OPTIONS, allowExportNames: ROUTE_MODULE_EXPORTS},
+      ],
+    },
+  },
+  // React 19 renders `<title>` and `<meta>` from the page, so a route module
+  // does not export `meta`.
+  {
+    files: ['**/routes/**/*.tsx', `${sourceDir}/root.tsx`],
+    ignores: ['**/*.test.tsx', '**/*.stories.tsx', '**/tests/**'],
+    name: 'react-router/no-route-meta',
+    rules: {
+      'no-restricted-syntax': buildRouteRestrictedSyntax(restrictedSyntaxOptions),
+    },
+  },
+  {
+    files: [`${sourceDir}/**/*.ts?(x)`],
+    name: 'react-router/no-react-form-hooks',
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            ...RESTRICTED_IMPORT_PATHS,
+            ...REACT_ROUTER_RESTRICTED_IMPORT_PATHS,
+          ],
+        },
       ],
     },
   },

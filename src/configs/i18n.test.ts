@@ -49,6 +49,29 @@ describe('i18n', () => {
     expect(await hits(withI18n, RAW_TEXT, file)).toBe(0);
   });
 
+  test('a literal UI attribute is reported in source and exempt in tests', async () => {
+    const code = 'export const Greeting = () => <Avatar alt="A cat" />;\n';
+    const reported = async (filePath: string): Promise<number> => {
+      const [result] = await withI18n.lintText(code, {filePath});
+      return result.messages.filter(
+        ({ruleId}) => ruleId === 'no-literal-ui-attribute/no-literal-ui-attribute',
+      ).length;
+    };
+    expect(await reported('app/components/greeting/index.tsx')).toBe(1);
+    expect(await reported('app/components/greeting/tests/index.test.tsx')).toBe(0);
+    expect(await reported('app/components/ui/button.tsx')).toBe(0);
+  });
+
+  test('raw text nested in another prop is still reported', async () => {
+    expect(
+      await hits(
+        withI18n,
+        'export const Greeting = () => <Card header={<p>Hello there</p>} />;\n',
+        'app/components/greeting/index.tsx',
+      ),
+    ).toBe(1);
+  });
+
   test('follows sourceDir', async () => {
     const custom = gaiaLint({sourceDir: 'src'});
     const eslint = lintWith([...custom.base, ...custom.react, ...custom.i18n]);

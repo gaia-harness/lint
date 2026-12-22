@@ -556,14 +556,14 @@ describe('react-doctor shadcn rules', () => {
     }
   });
 
-  it('the full composition enables exactly the 125 curated react-doctor rules', async () => {
+  it('the full composition enables exactly the 126 curated react-doctor rules', async () => {
     const eslint = defaultLinter();
     const config = (await eslint.calculateConfigForFile(COMPONENT_FILE)) as Linter.Config;
     const enabled = Object.entries(config.rules ?? {}).filter(([rule, entry]) => {
       const severity = Array.isArray(entry) ? entry[0] : entry;
       return rule.startsWith('react-doctor/') && severity !== 0 && severity !== 'off';
     });
-    expect(enabled).toHaveLength(125);
+    expect(enabled).toHaveLength(126);
   });
 
   // The full curated list with severities, so a swapped, dropped or
@@ -611,7 +611,7 @@ describe('react-doctor shadcn rules', () => {
         }
       }
     }
-    expect(enabled.size).toBe(125);
+    expect(enabled.size).toBe(126);
 
     const requireFromWrapper = createRequire(
       createRequire(import.meta.url).resolve('eslint-plugin-react-doctor'),

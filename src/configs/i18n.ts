@@ -1,13 +1,18 @@
 import i18next from 'eslint-plugin-i18next';
 import type {Linter} from 'eslint';
+import noLiteralUiAttributePlugin from '../plugins/no-literal-ui-attribute.js';
 
 /**
  * i18n flat-config block (opt-in), for projects that translate their UI.
  *
  * `i18next/no-literal-string` in `jsx-text-only` mode reports raw text between
- * JSX tags (`<p>Hello</p>`), which should come from `t()`. Attributes and
- * plain string literals are not checked: `jsx-only` mode flags `data-slot`,
- * `htmlFor`, `value` and the like, which are not UI copy.
+ * JSX tags (`<p>Hello</p>`), which should come from `t()`.
+ *
+ * `no-literal-ui-attribute` (custom) reports literal text in the attributes a
+ * user reads or hears: `alt`, `aria-label`, `placeholder` and `title`.
+ * i18next's `jsx-only` mode cannot do this. Unfiltered, it flags `data-slot`,
+ * `htmlFor` and the like; with an attribute include list, it stops reading
+ * text nested in any other prop (`<Card header={<p>Hello</p>} />`).
  *
  * Stories, tests, `tests/` helpers and the vendored shadcn ui files are
  * exempt. Text that must stay untranslated (an error boundary that renders
@@ -25,9 +30,13 @@ export const buildI18n = (sourceDir: string): Linter.Config[] => [
       `${sourceDir}/components/ui/*.tsx`,
     ],
     name: 'i18n/no-literal-string',
-    plugins: {i18next},
+    plugins: {
+      i18next,
+      'no-literal-ui-attribute': noLiteralUiAttributePlugin,
+    },
     rules: {
       'i18next/no-literal-string': ['error', {mode: 'jsx-text-only'}],
+      'no-literal-ui-attribute/no-literal-ui-attribute': 'error',
     },
   },
 ];

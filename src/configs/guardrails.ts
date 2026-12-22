@@ -5,6 +5,7 @@ import * as regexp from 'eslint-plugin-regexp';
 import sonarjs from 'eslint-plugin-sonarjs';
 import cnConditionalPlugin from '../plugins/cn-conditional.js';
 import noEnumPlugin from '../plugins/no-enum.js';
+import noForgottenTemplatePlugin from '../plugins/no-forgotten-template.js';
 import noJsxIifePlugin from '../plugins/no-jsx-iife.js';
 import noNullRenderPlugin from '../plugins/no-null-render.js';
 import noZodEnumPlugin from '../plugins/no-zod-enum.js';
@@ -30,6 +31,9 @@ const buildSonarConfig = (sourceDir: string): Linter.Config[] => [
       'sonarjs/no-commented-code': 'error',
       'sonarjs/no-nested-conditional': 'off',
       'sonarjs/no-nested-functions': 'off',
+      // Off: tools live in different places per machine and CI runner, so a
+      // script has to find `git` or `pnpm` through PATH.
+      'sonarjs/no-os-command-from-path': 'off',
       'sonarjs/no-selector-parameter': 'off',
       'sonarjs/regex-complexity': 'off',
       'sonarjs/todo-tag': 'off',
@@ -113,6 +117,23 @@ const noEnumConfig: Linter.Config[] = [
     plugins: {'no-enum': noEnumPlugin},
     rules: {
       'no-enum/no-enum': 'error',
+    },
+  },
+];
+
+/**
+ * Replaces the core rule, which reports any `${...}` in a plain string and so
+ * flags shell and GitHub Actions text. Ours reports only a name that is a
+ * variable in scope, which is what a forgotten backtick looks like.
+ */
+const noForgottenTemplateConfig: Linter.Config[] = [
+  {
+    files: ['**/*.ts?(x)', '**/*.js?(x)', '**/*.mjs'],
+    name: 'no-forgotten-template',
+    plugins: {'no-forgotten-template': noForgottenTemplatePlugin},
+    rules: {
+      'no-forgotten-template/no-forgotten-template': 'error',
+      'no-template-curly-in-string': 'off',
     },
   },
 ];
@@ -367,6 +388,7 @@ export const buildGuardrails = (sourceDir: string): Linter.Config[] => [
   ...reactDoctorGuardrailsConfig,
   ...cnConditionalConfig,
   ...noEnumConfig,
+  ...noForgottenTemplateConfig,
   ...noJsxIifeConfig,
   ...noNullRenderConfig,
   ...noZodEnumConfig,
