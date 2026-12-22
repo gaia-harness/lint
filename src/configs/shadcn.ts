@@ -1,5 +1,6 @@
 import {plugin as shadcnPlugin} from '@shadcn/lint';
 import type {ESLint, Linter} from 'eslint';
+import noRawColorStringPlugin from '../plugins/no-raw-color-string.js';
 import noRawFormControlPlugin from '../plugins/no-raw-form-control.js';
 import {
   MOTION_FONT_RULES,
@@ -44,6 +45,13 @@ const SOURCE_EXTENSIONS = '{js,jsx,ts,tsx}';
  * or a `color:` type hint.
  */
 const ARBITRARY_COLOR_PATTERN = String.raw`^.*\[(#|rgba?\(|hsla?\(|oklch\(|oklab\(|lab\(|lch\(|color:).*\]$`;
+
+/**
+ * `white` and `black` do not change with the theme, so they break dark mode
+ * the way a palette color does. `allow: []` is required: `deny` alone exempts
+ * every color it does not name.
+ */
+const RAW_COLOR_OPTIONS = {allow: [], deny: ['*-white', '*-black']};
 
 /**
  * Registry helpers `shadcn add` writes outside the ui folder, relative to the
@@ -227,6 +235,11 @@ const VENDORED_UI_RULES_OFF: Linter.RulesRecord = {
   'no-raw-form-control/no-raw-form-control': 'off',
   // Handler names are house style.
   'react-doctor/no-generic-handler-names': 'off',
+  // Registry files use `white` and `black` (`bg-black/10` in dialog.tsx,
+  // `bg-white` in slider.tsx). The empty options are required: a bare severity
+  // keeps the options of the earlier block.
+  'no-raw-color-string/no-raw-color-string': ['error', {}],
+  'shadcn/no-raw-colors': ['error', {}],
   // Registry items may carry an arbitrary color the token contract bans.
   'better-tailwindcss/no-restricted-classes': 'off',
   // input-otp.tsx and navigation-menu.tsx carry registry classes GAIA's theme
@@ -254,11 +267,16 @@ const VENDORED_UI_RULES_OFF: Linter.RulesRecord = {
  *   `no-arbitrary-values` and `no-unknown-classes` off (better-tailwindcss's
  *   `no-unknown-classes` stays the only unknown-class rule), and
  *   `better-tailwindcss/no-restricted-classes` banning arbitrary colors.
+ *   `no-raw-colors` also bans `white` and `black`.
+ * - `shadcn/no-raw-color-string`: source files except tests; a raw color in a
+ *   string `no-raw-colors` does not follow, such as an object of classes looked
+ *   up by a prop, is an error.
  * - `shadcn/no-raw-form-control`: source files except tests and stories; a
  *   raw `button`, `input`, `label`, `select` or `textarea` is an error.
  * - `shadcn/vendored-ui`: `uiFiles` only; `prettier/prettier` and the house
  *   style rules (plus the maintainer-sanctioned correctness-class rules the
- *   shadcn source trips) off. `shadcn/no-raw-colors`,
+ *   shadcn source trips) off. `shadcn/no-raw-colors` (with `white` and
+ *   `black` allowed), `no-raw-color-string`,
  *   `react-hooks/rules-of-hooks`, `react-hooks/exhaustive-deps` and every
  *   other correctness rule stay on.
  * - `shadcn/restyle-fallback`: only when `restyleOffFiles` is non-empty.
@@ -310,11 +328,21 @@ export const buildShadcn = (
         ],
         'shadcn/no-arbitrary-values': 'off',
         'shadcn/no-inline-styles': 'error',
-        'shadcn/no-raw-colors': 'error',
+        'shadcn/no-raw-colors': ['error', RAW_COLOR_OPTIONS],
         'shadcn/no-restyle': ['error', {allow: ['layout']}],
         // better-tailwindcss/no-unknown-classes stays the only unknown-class rule.
         'shadcn/no-unknown-classes': 'off',
         'shadcn/require-static-classes': 'error',
+      },
+    },
+    // A test's strings are often assertions, not classes on the page.
+    {
+      files: [`${sourceDir}/**/*.${SOURCE_EXTENSIONS}`],
+      ignores: ['**/*.test.*'],
+      name: 'shadcn/no-raw-color-string',
+      plugins: {'no-raw-color-string': noRawColorStringPlugin},
+      rules: {
+        'no-raw-color-string/no-raw-color-string': ['error', RAW_COLOR_OPTIONS],
       },
     },
     // Curated react-doctor rules (see `react-doctor.ts`) for shadcn
