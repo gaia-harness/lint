@@ -340,6 +340,10 @@ A memo the compiler cannot cover takes an inline disable with its reason.
 `<title>` and `<meta>` in the page. Vendored shadcn ui keeps only the
 default-export row and the first two `react` rows.
 
+Spread `react` after `base`, and `reactRouter` after `react`. Each sets this
+rule with a longer list, and the last one wins: in the wrong order the longer
+list is lost without a warning.
+
 Flat config replaces a rule's options instead of merging them, so setting
 `no-restricted-syntax` in your own config drops all of these for the files it
 matches.

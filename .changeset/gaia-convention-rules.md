@@ -4,7 +4,7 @@
 
 Add rules for conventions GAIA's app template described only in prose. Each one can report code that passed before.
 
-`base` no longer needs `react`. A project without a UI, such as a CLI, can now drop `...lint.react`; before, ESLint refused to load `base` without it. The JSX selectors that `base` set in `no-restricted-syntax` moved to `react`, and four `react-doctor` rules that apply to any TypeScript (`async-parallel`, `js-hoist-intl`, `no-fetch-response-used-without-status-check`, `no-spread-accumulator-in-reduce`) moved from `react` to `guardrails`. A project that spreads both sees no difference.
+`base` no longer needs `react`. A project without a UI, such as a CLI, can now drop `...lint.react`; before, ESLint refused to load `base` without it. The JSX selectors that `base` set in `no-restricted-syntax` moved to `react`, and four `react-doctor` rules that apply to any TypeScript (`async-parallel`, `js-hoist-intl`, `no-fetch-response-used-without-status-check`, `no-spread-accumulator-in-reduce`) moved from `react` to `guardrails`. A project that spreads both sees no difference. Spread `react` after `base`: both set `no-restricted-syntax`, and the last one wins.
 
 `base` adds a `no-restricted-syntax` selector for `Boolean(value)` (use `!!value`; `filter(Boolean)` passes).
 
