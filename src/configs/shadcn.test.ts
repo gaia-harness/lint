@@ -556,14 +556,14 @@ describe('react-doctor shadcn rules', () => {
     }
   });
 
-  it('the full composition enables exactly the 126 curated react-doctor rules', async () => {
+  it('the full composition enables the 126 curated react-doctor rules minus js-hoist-intl, off under React Compiler', async () => {
     const eslint = defaultLinter();
     const config = (await eslint.calculateConfigForFile(COMPONENT_FILE)) as Linter.Config;
     const enabled = Object.entries(config.rules ?? {}).filter(([rule, entry]) => {
       const severity = Array.isArray(entry) ? entry[0] : entry;
       return rule.startsWith('react-doctor/') && severity !== 0 && severity !== 'off';
     });
-    expect(enabled).toHaveLength(126);
+    expect(enabled).toHaveLength(125);
   });
 
   // The full curated list with severities, so a swapped, dropped or

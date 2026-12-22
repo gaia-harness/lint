@@ -155,7 +155,6 @@ const MODULE_SCOPE_RULE = 'no-unguarded-browser-global-at-module-scope';
 const GUARDRAIL_RULES: Record<string, number> = {
   // Plain TypeScript rules, so a project without `react` gets them too.
   'async-parallel': WARN,
-  'js-hoist-intl': WARN,
   'no-fetch-response-used-without-status-check': WARN,
   'no-spread-accumulator-in-reduce': WARN,
   'auth-token-in-web-storage': WARN,
@@ -166,8 +165,11 @@ const GUARDRAIL_RULES: Record<string, number> = {
   'window-open-without-noopener': WARN,
 };
 
-/** 126 curated rules minus the four `shadcn()` owns. */
-const NON_SHADCN_RULE_COUNT = 122;
+/** Owned by `guardrails`, off in components and hooks under React Compiler. */
+const INTL_RULE = 'js-hoist-intl';
+
+/** 126 curated rules minus the four `shadcn()` owns and `INTL_RULE`. */
+const NON_SHADCN_RULE_COUNT = 121;
 
 const enabledReactDoctorRules = async (
   config: Linter.Config[],
@@ -285,6 +287,90 @@ describe('react-doctor rule severities', () => {
         severity,
       );
     }
+  });
+});
+
+describe('Intl formatters and React Compiler', () => {
+  const compose = (reactCompiler: boolean): Linter.Config[] => {
+    const bundle = gaiaLint({reactCompiler});
+    return [
+      ...bundle.base,
+      ...bundle.react,
+      ...bundle.reactRouter,
+      ...bundle.guardrails,
+    ];
+  };
+
+  const FORMATTER_RULES = new Set([
+    `${RD}${INTL_RULE}`,
+    `${RD}no-locale-format-in-render`,
+    'no-restricted-syntax',
+  ]);
+
+  const reportsFor = async (
+    reactCompiler: boolean,
+    formatter: string,
+  ): Promise<(string | null)[]> => {
+    const eslint = new ESLint({
+      overrideConfig: [...compose(reactCompiler), ...UNTYPED],
+      overrideConfigFile: true,
+    });
+    const code = `
+import {useMemo} from 'react';
+import {useTranslation} from 'react-i18next';
+
+export const Probe = ({iso}: {iso: string}) => {
+  const {i18n} = useTranslation();
+  const formatter = ${formatter};
+
+  return <p>{formatter.format(new Date(iso))}</p>;
+};
+`;
+    const [result] = await eslint.lintText(code, {filePath: COMPONENT});
+    expect(result?.messages.filter(({fatal}) => fatal)).toEqual([]);
+    return (result?.messages ?? [])
+      .map(({ruleId}) => ruleId)
+      .filter((ruleId) => ruleId !== null && FORMATTER_RULES.has(ruleId));
+  };
+
+  const INLINE = "new Intl.DateTimeFormat(i18n.language, {timeZone: 'UTC'})";
+  const MEMOIZED = `useMemo(() => ${INLINE}, [i18n.language])`;
+
+  test('with the compiler, an inline locale formatter passes and a memo does not', async () => {
+    expect(await reportsFor(true, INLINE)).toEqual([]);
+    expect(await reportsFor(true, MEMOIZED)).toEqual(['no-restricted-syntax']);
+  });
+
+  test('without the compiler, a memoized locale formatter passes and an inline one does not', async () => {
+    expect(await reportsFor(false, MEMOIZED)).toEqual([]);
+    expect(await reportsFor(false, INLINE)).toEqual([`${RD}${INTL_RULE}`]);
+  });
+
+  test('the hydration rule still reports a formatter without a time zone', async () => {
+    expect(
+      await reportsFor(true, 'new Intl.DateTimeFormat(i18n.language)'),
+    ).toEqual([`${RD}no-locale-format-in-render`]);
+  });
+
+  test(`${INTL_RULE} is off in JSX, use-* files and hooks folders only with the compiler`, async () => {
+    const nestedHook = 'app/components/probe/hooks/use-probe.ts';
+    const colocatedHook = 'app/components/probe/use-probe.ts';
+    for (const file of [COMPONENT, ROUTE, HOOK, nestedHook, colocatedHook]) {
+      expect(await severityOf(compose(true), file, `${RD}${INTL_RULE}`)).toBe(0);
+      expect(await severityOf(compose(false), file, `${RD}${INTL_RULE}`)).toBe(
+        WARN,
+      );
+    }
+  });
+
+  test(`${INTL_RULE} stays on in plain modules and TypeScript-only projects`, async () => {
+    expect(await severityOf(compose(true), SERVICE, `${RD}${INTL_RULE}`)).toBe(
+      WARN,
+    );
+    const cli = [...lint.base, ...lint.guardrails];
+    expect(await severityOf(cli, 'src/format.ts', `${RD}${INTL_RULE}`)).toBe(
+      WARN,
+    );
   });
 });
 

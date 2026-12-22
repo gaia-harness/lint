@@ -25,6 +25,10 @@ export const REACT_DOCTOR_PLUGINS: Record<string, ESLint.Plugin> = {
 /** `react`: browser globals in render or a state initializer break SSR. */
 const SSR_RULES: Linter.RulesRecord = {
   'react-doctor/no-hydration-branch-on-browser-global': 'error',
+  // Cannot tell that a page is client-only (a route with just a `clientLoader`),
+  // so it reports there too. Kept because the hydration mismatch it catches is
+  // real on every server-rendered page, and an explicit locale and `timeZone`
+  // satisfies it.
   'react-doctor/no-locale-format-in-render': 'warn',
   'react-doctor/no-match-media-in-state-initializer': 'warn',
   'react-doctor/no-unguarded-browser-global-in-render-or-hook-init': 'error',
@@ -263,6 +267,7 @@ export const REACT_DOCTOR_MODULE_SCOPE_RULES: Linter.RulesRecord = {
 export const REACT_DOCTOR_GUARDRAIL_RULES: Linter.RulesRecord = {
   'react-doctor/async-parallel': 'warn',
   'react-doctor/auth-token-in-web-storage': 'warn',
+  // Off for components and hooks under React Compiler (see `guardrails.ts`).
   'react-doctor/js-hoist-intl': 'warn',
   'react-doctor/no-document-write': 'warn',
   'react-doctor/no-fetch-response-used-without-status-check': 'warn',
