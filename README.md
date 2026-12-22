@@ -53,7 +53,7 @@ top of `eslint.config.mjs` and spread the returned configs into
 | ----------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `sourceDir` | `string` | `'app'` | Project source directory (relative to repo root). Used to scope filename conventions, hook-folder rules, and the `no-relative-import-paths` root path. |
 | `nodeFiles` | `{include: string[]; exclude?: string[]}` | none | Globs of files that run in Node besides Playwright specs and `.server` files and directories (all already covered), such as a Vitest node project's tests. Turns `unicorn/require-css-escape` off there, since `CSS` is undefined in Node and its autofix would crash them. |
-| `reactCompiler` | `boolean` | `true` | Whether the project runs React Compiler. When `true`, a manual `useMemo`, `useCallback` or `memo` is an error. Set it to `false` without the compiler. |
+| `reactCompiler` | `boolean` | `true` | Whether the project runs React Compiler. When `true`, a manual `useMemo`, `useCallback` or `memo` is an error, and `react-doctor/js-hoist-intl` is off in JSX files, `use-*` files and `hooks` folders. Set it to `false` without the compiler. |
 
 Non-GAIA projects that store source under `src/` (or any other path):
 
@@ -408,7 +408,7 @@ projects nothing.
 | --- | --- |
 | `react` (74) | SSR and hydration, HTML validity, accessibility, render and state purity, Effect lifecycle, performance (including images and scripts), motion and font, component and hook size and complexity, handler names |
 | `reactRouter` (30) | 24 framework-mode rules (loaders, actions, middleware, sessions, cookies, search params, navigation, error UI, the server entry); five Query rules in the Query block; `no-unguarded-browser-global-at-module-scope` on source files only, not tests or stories |
-| `guardrails` (18) | sequential independent awaits, `Intl` built per call, spread in `reduce`, unchecked `fetch` status, auth tokens in web storage, secrets in client code, dynamic `RegExp` input, path containment, `window.open` without `noopener`, throwing and NaN-producing parses, and similar |
+| `guardrails` (18) | sequential independent awaits, `Intl` built per call (not in JSX files, `use-*` files or `hooks` folders with `reactCompiler`), spread in `reduce`, unchecked `fetch` status, auth tokens in web storage, secrets in client code, dynamic `RegExp` input, path containment, `window.open` without `noopener`, throwing and NaN-producing parses, and similar |
 | `shadcn()` (4) | icon Button label, DialogContent title, InputGroup controls, TabsTrigger inside TabsList |
 
 In `react`, the 41 rules that read only JSX (HTML validity, accessibility, images and scripts, motion and font, handler names, and two input and pointer rules) run on `.jsx` and `.tsx` files; a test checks that each still listens to JSX nodes only. The rest run on every script file, because a `.ts` hook can trip them. The same split applies to `react`'s other plugins: `eslint-plugin-react`, `jsx-a11y`, the `@stylistic` JSX rules and `@eslint-react/no-context-provider` run on `.jsx` and `.tsx`; `react-hooks`, `react-you-might-not-need-an-effect` and the other `@eslint-react` rules run everywhere. The plugins stay registered on every file.

@@ -37,8 +37,9 @@ export type GaiaLintOptions = {
   nodeFiles?: GaiaLintNodeFiles;
   /**
    * Whether the project runs React Compiler. When true, a manual `useMemo`,
-   * `useCallback` or `memo` is an error. Set it to false without the compiler,
-   * where manual memoization is still the right tool.
+   * `useCallback` or `memo` is an error, and `react-doctor/js-hoist-intl` is off
+   * in JSX files, `use-*` files and `hooks` folders. Set it to false without
+   * the compiler, where manual memoization is still the right tool.
    *
    * @default true
    */
@@ -113,17 +114,17 @@ const buildIgnoresAccessor = (): GaiaLintIgnores => {
  */
 const gaiaLint = (opts?: GaiaLintOptions): GaiaLintBundle => {
   const sourceDir = opts?.sourceDir ?? 'app';
-  const restrictedSyntaxOptions = {reactCompiler: opts?.reactCompiler ?? true};
+  const compilerOptions = {reactCompiler: opts?.reactCompiler ?? true};
   return {
     base: buildBase(sourceDir),
     betterTailwind,
-    guardrails: buildGuardrails(sourceDir),
+    guardrails: buildGuardrails(sourceDir, compilerOptions),
     i18n: buildI18n(sourceDir),
     ignores: buildIgnoresAccessor(),
     playwright,
     prettier,
-    react: buildReact(restrictedSyntaxOptions),
-    reactRouter: buildReactRouter(sourceDir, restrictedSyntaxOptions),
+    react: buildReact(compilerOptions),
+    reactRouter: buildReactRouter(sourceDir, compilerOptions),
     shadcn: (shadcnOpts) => buildShadcn(sourceDir, shadcnOpts),
     storybook,
     styleHygiene: buildStyleHygiene(sourceDir, opts?.nodeFiles),

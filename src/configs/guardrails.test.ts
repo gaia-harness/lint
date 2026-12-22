@@ -7,7 +7,7 @@
  * exercise it: this suite writes a small fixture tree under the real
  * (symlink-resolved) tmpdir and lints real files with the ACTUAL exported
  * `import-x/architecture-boundaries` block, found by name from
- * `buildGuardrails('app')`, never a hand-copied rule.
+ * `buildGuardrails('app', {reactCompiler: true})`, never a hand-copied rule.
  *
  * The fixture is built twice: once at a plain root and once under a
  * dot-prefixed directory (mirroring `.claude/worktrees/<branch>`), because
@@ -95,7 +95,7 @@ const lintImport = (
   const cwdSpy = vi.spyOn(process, 'cwd').mockReturnValue(root);
   try {
     const block = findBlock(
-      buildGuardrails('app'),
+      buildGuardrails('app', {reactCompiler: true}),
       'import-x/architecture-boundaries',
     );
     const linter = new Linter({cwd: root});
@@ -192,7 +192,7 @@ describe('import-x/architecture-boundaries data-endpoint carve-out', () => {
 
 describe('regexp', () => {
   const linter = new Linter();
-  const regexpBlock = findBlock(buildGuardrails('app'), 'regexp');
+  const regexpBlock = findBlock(buildGuardrails('app', {reactCompiler: true}), 'regexp');
 
   const ruleIdsFor = (code: string): (string | null)[] =>
     linter

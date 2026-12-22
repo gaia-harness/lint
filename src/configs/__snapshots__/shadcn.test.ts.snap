@@ -17,7 +17,7 @@ exports[`react-doctor shadcn rules > the curated react-doctor rule set and sever
   "react-doctor/html-no-invalid-table-nesting 1",
   "react-doctor/html-no-nested-form 1",
   "react-doctor/html-no-nested-interactive 1",
-  "react-doctor/js-hoist-intl 1",
+  "react-doctor/js-hoist-intl 0",
   "react-doctor/no-arbitrary-px-font-size 1",
   "react-doctor/no-aria-invalid-without-description 1",
   "react-doctor/no-assertive-status 1",

@@ -101,6 +101,29 @@ const reactDoctorGuardrailsConfig: Linter.Config[] = [
   },
 ];
 
+/**
+ * With React Compiler, `js-hoist-intl` is off where components and hooks live.
+ * It asks for a `useMemo` that the manual memo ban in `restricted-syntax.ts`
+ * rejects, so a formatter built from the user's locale could satisfy neither.
+ * The compiler already caches the result, and it compiles a hook wherever the
+ * file lives, so `use-*` files count outside a hooks folder too. Other files keep the rule: the
+ * compiler skips plain functions, so a formatter there is rebuilt per call.
+ *
+ * This lives here, not in `react`, because `guardrails` is spread later and
+ * would turn the rule back on.
+ */
+const buildCompilerIntlConfig = (sourceDir: string): Linter.Config[] => [
+  {
+    files: [
+      '**/*.{jsx,tsx}',
+      '**/use-*.{js,ts}',
+      `${sourceDir}/**/hooks/**/*.{js,ts}`,
+    ],
+    name: 'react-doctor/react-compiler-intl',
+    rules: {'react-doctor/js-hoist-intl': 'off'},
+  },
+];
+
 const cnConditionalConfig: Linter.Config[] = [
   {
     files: ['**/*.ts?(x)', '**/*.js?(x)'],
@@ -382,10 +405,14 @@ const buildNoRelativeImportPathsConfig = (
   },
 ];
 
-export const buildGuardrails = (sourceDir: string): Linter.Config[] => [
+export const buildGuardrails = (
+  sourceDir: string,
+  {reactCompiler}: {reactCompiler: boolean},
+): Linter.Config[] => [
   ...buildSonarConfig(sourceDir),
   ...regexpConfig,
   ...reactDoctorGuardrailsConfig,
+  ...(reactCompiler ? buildCompilerIntlConfig(sourceDir) : []),
   ...cnConditionalConfig,
   ...noEnumConfig,
   ...noForgottenTemplateConfig,
