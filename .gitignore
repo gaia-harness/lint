@@ -6,3 +6,5 @@ coverage
 .turbo
 .idea/
 .serena/
+.claude/worktrees/
+.claude/settings.local.json

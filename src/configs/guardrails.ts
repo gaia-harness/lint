@@ -7,7 +7,6 @@ import cnConditionalPlugin from '../plugins/cn-conditional.js';
 import noEnumPlugin from '../plugins/no-enum.js';
 import noJsxIifePlugin from '../plugins/no-jsx-iife.js';
 import noNullRenderPlugin from '../plugins/no-null-render.js';
-import noSwitchPlugin from '../plugins/no-switch.js';
 import noZodEnumPlugin from '../plugins/no-zod-enum.js';
 import {
   REACT_DOCTOR_GUARDRAIL_RULES,
@@ -133,15 +132,6 @@ const noNullRenderConfig: Linter.Config[] = [
     name: 'no-null-render',
     plugins: {'no-null-render': noNullRenderPlugin},
     rules: {'no-null-render/no-null-render': 'error'},
-  },
-];
-
-const noSwitchConfig: Linter.Config[] = [
-  {
-    files: ['**/*.ts?(x)', '**/*.js?(x)'],
-    name: 'no-switch',
-    plugins: {'no-switch': noSwitchPlugin},
-    rules: {'no-switch/no-switch': 'error'},
   },
 ];
 
@@ -379,7 +369,6 @@ export const buildGuardrails = (sourceDir: string): Linter.Config[] => [
   ...noEnumConfig,
   ...noJsxIifeConfig,
   ...noNullRenderConfig,
-  ...noSwitchConfig,
   ...noZodEnumConfig,
   ...buildNoRestrictedPathsConfig(sourceDir),
   ...buildNoRelativeImportPathsConfig(sourceDir),
