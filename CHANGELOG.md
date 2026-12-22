@@ -1,5 +1,14 @@
 # @gaia-react/lint
 
+## 3.5.2
+
+### Patch Changes
+
+- [#125](https://github.com/gaia-harness/lint/pull/125) [`37d73d1`](https://github.com/gaia-harness/lint/commit/37d73d1f89c57b45ea6c36f3c97c6e7a719b81b8) Thanks [@stevensacks](https://github.com/stevensacks)! - Report two kinds of raw color the `shadcn` group missed.
+
+  - `shadcn/no-raw-colors` now rejects `white` and `black` (`bg-white`, `border-white/60`). They do not change with the theme, so they break dark mode the way `bg-gray-100` does. Vendored ui files may still use them.
+  - New rule `no-raw-color-string/no-raw-color-string` reports a raw Tailwind color, `white` or `black` in strings `shadcn/no-raw-colors` cannot follow, such as an object of classes looked up by a prop (`TONES[tone]`). It is on for source files except tests.
+
 ## 3.5.1
 
 ### Patch Changes
