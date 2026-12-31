@@ -12,6 +12,7 @@ const buildCanonicalConfig = (sourceDir: string): Linter.Config[] => [
     name: 'canonical',
     rules: {
       'canonical/destructuring-property-newline': 'off',
+      'canonical/export-specifier-newline': 'off',
       'canonical/filename-match-exported': 'error',
       'canonical/id-match': 'off',
       'canonical/import-specifier-newline': 'off',

@@ -173,6 +173,23 @@ const REJECT_CASES: [filePath: string, ruleId: string, code: string][] = [
   ],
 ];
 
+it('leaves grouped exports alone when Prettier is enabled', async () => {
+  const fixer = new ESLint({
+    fix: true,
+    overrideConfig: compose(gaiaLint()),
+    overrideConfigFile: true,
+  });
+  const source = `const DAYS = [1, 2] as const;
+const DURATIONS = [15, 30, 45] as const;
+const GOALS = [10, 20] as const;
+
+export { DAYS, DURATIONS, GOALS };
+`;
+  const result = await lintFile(source, 'app/options.ts', fixer);
+  expect(result.messages).toEqual([]);
+  expect(result.output).toBeUndefined();
+});
+
 describe('style hygiene naming conventions', () => {
   it.each(ACCEPT_CASES)('accepts %s', async (filePath, code) => {
     expect(await namingMessages(code, filePath)).toEqual([]);
